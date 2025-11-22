@@ -5,7 +5,9 @@ rust-version = "1.83"
 edition = "2021"
 
 [dependencies]
-indicatif = "0.17.11"
-png = "0.17.16"
+indicatif = "*"
+itertools = "0.14.0"
+png = "*"
 rand = "0.9.1"
+rayon = "1.11.0"
 threadpool = "1.8.1"

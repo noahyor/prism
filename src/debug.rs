@@ -1,5 +1,3 @@
-use std::sync::{Arc, Mutex};
-
 use crate::{color::Color, texture::Texture, vector::Point3, writer::Debugger};
 
 pub struct DebugTexture {
@@ -21,7 +19,8 @@ impl DebugTexture {
 }
 
 impl Texture for DebugTexture {
-    fn value(&self, u: f64, v: f64, _p: &Point3, _debugger: Arc<Mutex<Debugger>>) -> Color {
+    fn value(&self, u: f64, v: f64, _p: &Point3, _debugger: Debugger) -> Color {
         Color { r: u, g: v, b: 0.0 }
     }
 }
+

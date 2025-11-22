@@ -1,8 +1,23 @@
-use std::{collections::VecDeque, fs::File, io::BufWriter, sync::{Arc, Mutex}};
+use std::{
+    fs::File,
+    io::BufWriter,
+    sync::{Arc, Mutex},
+};
 
 use indicatif::{ProgressBar, ProgressStyle};
+use itertools::Itertools;
+use rayon::prelude::*;
 
-use crate::{bvh::BVHNode, color::{Color, Pixel}, hit::Hittable, interval::Interval, ray::{Ray, SimdRay}, scene::Scene, simd::SimdVec, vector::Vector3, writer::{Debugger, ImgWriter}, FILE_OUT};
+use crate::{
+    bvh::BVHNode,
+    color::{Color, Pixel},
+    hit::Hittable,
+    interval::Interval,
+    ray::Ray,
+    scene::Scene,
+    writer::{Debugger, ImgWriter},
+    FILE_OUT,
+};
 
 pub trait Renderer {
     fn render(&self, scene: Scene);
@@ -12,61 +27,58 @@ pub struct DefaultRenderer;
 
 impl DefaultRenderer {
     pub fn new() -> Box<dyn Renderer> {
-        Box::new(Self{})
+        Box::new(Self {})
     }
 }
 
 impl Renderer for DefaultRenderer {
     fn render(&self, scene: Scene) {
-        let debugger = Arc::new(Mutex::new(Debugger::new("debug.txt")));
+        let debugger = Debugger::new("debug.txt");
+        let progress = ProgressBar::new((scene.camera.img_height * scene.camera.img_width) as u64);
+        let progress_arc = Arc::new(Mutex::new(progress));
+        let scene = Arc::new(scene);
 
-        let progress = ProgressBar::new_spinner().with_message("Generating Rays...");
-        let mut rays = VecDeque::new();
+        struct ThreadData {
+            pub i: usize,
+            pub j: usize,
+            pub id: usize,
+            pub scene: Arc<Scene>,
+            pub progress: Arc<Mutex<ProgressBar>>,
+            pub debugger: Debugger,
+        }
 
-        // Generate rays to evaluate
-        for j in 0..(scene.camera.img_height) {
-            for i in 0..(scene.camera.img_width) {
-                for _ in 0..(scene.camera.samples_per_pixel) {
-                    rays.push_back(scene.camera.get_ray(i, j));
+        let mut img: Vec<Pixel> = (0..(scene.camera.img_height))
+            .cartesian_product(0..(scene.camera.img_width))
+            .enumerate()
+            .map(|(id, (j, i))| ThreadData {
+                i,
+                j,
+                id,
+                scene: scene.clone(),
+                progress: progress_arc.clone(),
+                debugger: debugger.clone(),
+            })
+            .par_bridge()
+            .map(|td| {
+                let mut color = Color::BLACK;
+                for _ in 0..(td.scene.camera.samples_per_pixel) {
+                    let ray = td.scene.camera.get_ray(td.i, td.j);
+                    color +=
+                        ray.color(td.scene.camera.max_depth, &*td.scene.root, debugger.clone());
                 }
-            }
-        }
-        let mut pack_rays = SimdVec::new();
-        for chunk in 0..(rays.len() / 64) {
-            if rays.len() < 64 {
-                pack_rays.push_residue(rays.into());
-                break;
-            }
-            let mut array = [Ray {origin: Vector3::new(), dir: Vector3::new(), time: 0.0}; 64];
-            for index in 0..64 {
-                array[index] = rays.pop_front().unwrap();
-            }
-            let simd = SimdRay::from_array(array);
-            pack_rays.push(simd);
-        }
-        
-        // for j in 0..(scene.camera.img_height) {
-        //     for i in 0..(scene.camera.img_width) {
-        //         assert_eq!(scene.camera.threadpool.panic_count(), 0);
-        //         let this = scene.camera.clone();
-        //         let progress = pixel_progress.clone();
-        //         let writer = writer.clone();
-        //         let root = scene.root.clone();
-        //         let debugger = debugger.clone();
-        //         scene.camera.threadpool.execute(move || {
-        //             let mut color = Color::BLACK;
-        //             for _ in 0..(this.samples_per_pixel) {
-        //                 let ray = this.get_ray(i, j);
-        //                 color += ray.color(this.max_depth, &*root, debugger.clone());
-        //             }
-        //             let color = color * this.pixel_samples_scale;
-        //             let pixel = Pixel {color, i, j};
-        //             writer.lock().unwrap().write(pixel);
+                let color = color * td.scene.camera.pixel_samples_scale;
 
-        //             progress.lock().unwrap().inc(1);
-        //         });
-        //     }
-        // }
+                td.progress.lock().unwrap().inc(1);
+                Pixel { color, id: td.id }
+            })
+            .collect();
+        img.sort_unstable_by(|pxl1, pxl2| pxl1.id.cmp(&pxl2.id));
+        ImgWriter::write_from_vec(
+            BufWriter::new(File::create(FILE_OUT).unwrap()),
+            img,
+            scene.camera.img_width,
+            scene.camera.img_height,
+        );
     }
 }
 
@@ -74,7 +86,7 @@ pub struct ScreenUV;
 
 impl ScreenUV {
     pub fn new() -> Box<dyn Renderer> {
-        Box::new(Self{})
+        Box::new(Self {})
     }
 }
 
@@ -89,7 +101,14 @@ impl Renderer for ScreenUV {
         )));
         for j in 0..(scene.camera.img_height) {
             for i in 0..(scene.camera.img_width) {
-                writer.lock().unwrap().write(Pixel { color: Color { r: i as f64 / scene.camera.img_width as f64, g: j as f64 / scene.camera.img_height as f64, b: 0.0 }, j, i });
+                writer.lock().unwrap().write(Pixel {
+                    color: Color {
+                        r: i as f64 / scene.camera.img_width as f64,
+                        g: j as f64 / scene.camera.img_height as f64,
+                        b: 0.0,
+                    },
+                    id: i + j * scene.camera.img_width,
+                });
             }
         }
         writer.lock().unwrap().flush();
@@ -100,16 +119,26 @@ pub struct UV;
 
 impl UV {
     pub fn new() -> Box<dyn Renderer> {
-        Box::new(Self{})
+        Box::new(Self {})
     }
 
     fn color(ray: &Ray, root: Arc<BVHNode>, debugger: Arc<Mutex<Debugger>>) -> Color {
-        match root.hit(ray, &Interval {min: 0.001, max: f64::INFINITY}) {
-            Some(hit) => {
-                Color {r: hit.u, g: hit.v, b: 0.0}
-            }
-            None => {
-                Color {r: 0.0, g: 0.0, b: 1.0}
+        match root.hit(
+            ray,
+            &Interval {
+                min: 0.001,
+                max: f64::INFINITY,
+            },
+        ) {
+            Some(hit) => Color {
+                r: hit.u,
+                g: hit.v,
+                b: 0.0,
+            },
+            None => Color {
+                r: 0.0,
+                g: 0.0,
+                b: 1.0,
             },
         }
     }
@@ -125,10 +154,12 @@ impl Renderer for UV {
             scene.camera.img_height,
         )));
         let pixel_progress = Arc::new(Mutex::new(
-            ProgressBar::new((scene.camera.img_height*scene.camera.img_width) as u64)
-                .with_style(ProgressStyle::with_template("{human_pos}/{len} {wide_bar:.green} {elapsed}").unwrap())
+            ProgressBar::new((scene.camera.img_height * scene.camera.img_width) as u64).with_style(
+                ProgressStyle::with_template("{human_pos}/{len} {wide_bar:.green} {elapsed}")
+                    .unwrap(),
+            ),
         ));
-        
+
         for j in 0..(scene.camera.img_height) {
             for i in 0..(scene.camera.img_width) {
                 assert_eq!(scene.camera.threadpool.panic_count(), 0);
@@ -144,14 +175,16 @@ impl Renderer for UV {
                         color += Self::color(&ray, root.clone(), debugger.clone());
                     }
                     let color = color * this.pixel_samples_scale;
-                    let pixel = Pixel {color, i, j};
+                    let pixel = Pixel {
+                        color,
+                        id: i + j * this.img_width,
+                    };
                     writer.lock().unwrap().write(pixel);
 
                     progress.lock().unwrap().inc(1);
                 });
             }
             scene.camera.threadpool.join();
-            
         }
         pixel_progress.lock().unwrap().finish();
         writer.lock().unwrap().flush();

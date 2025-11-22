@@ -1,9 +1,12 @@
-use std::sync::{Arc, Mutex};
-
-use crate::{color::Color, image::{self, ImgData}, vector::Point3, writer::Debugger};
+use crate::{
+    color::Color,
+    image::{self, ImgData},
+    vector::Point3,
+    writer::Debugger,
+};
 
 pub trait Texture: Send + Sync {
-    fn value(&self, u: f64, v: f64, p: &Point3, debugger: Arc<Mutex<Debugger>>) -> Color;
+    fn value(&self, u: f64, v: f64, p: &Point3, debugger: Debugger) -> Color;
 }
 
 pub struct SolidTexture {
@@ -12,13 +15,13 @@ pub struct SolidTexture {
 
 impl SolidTexture {
     pub fn new(albedo: Color) -> Self {
-        Self {
-            albedo
-        }
+        Self { albedo }
     }
 
     pub fn from_rgb(r: f64, g: f64, b: f64) -> Self {
-        Self { albedo: Color { r, g, b } }
+        Self {
+            albedo: Color { r, g, b },
+        }
     }
 
     pub fn to_box(self) -> Box<dyn Texture> {
@@ -27,7 +30,7 @@ impl SolidTexture {
 }
 
 impl Texture for SolidTexture {
-    fn value(&self, _u: f64, _v: f64, _p: &Point3, _debugger: Arc<Mutex<Debugger>>) -> Color {
+    fn value(&self, _u: f64, _v: f64, _p: &Point3, _debugger: Debugger) -> Color {
         self.albedo
     }
 }
@@ -61,14 +64,18 @@ impl CheckerTexture {
 }
 
 impl Texture for CheckerTexture {
-    fn value(&self, u: f64, v: f64, p: &Point3, debugger: Arc<Mutex<Debugger>>) -> Color {
+    fn value(&self, u: f64, v: f64, p: &Point3, debugger: Debugger) -> Color {
         let x = (self.inv_scale * p.x()).floor() as isize;
         let y = (self.inv_scale * p.y()).floor() as isize;
         let z = (self.inv_scale * p.z()).floor() as isize;
 
         let is_even = (x + y + z) % 2 == 0;
 
-        if is_even {self.even.value(u, v, p, debugger)} else {self.odd.value(u, v, p, debugger)}
+        if is_even {
+            self.even.value(u, v, p, debugger)
+        } else {
+            self.odd.value(u, v, p, debugger)
+        }
     }
 }
 
@@ -89,7 +96,7 @@ impl ImageTexture {
 }
 
 impl Texture for ImageTexture {
-    fn value(&self, u: f64, v: f64, _p: &Point3, debugger: Arc<Mutex<Debugger>>) -> Color {
+    fn value(&self, u: f64, v: f64, _p: &Point3, debugger: Debugger) -> Color {
         if u > 1.0 || u < 0.0 || v > 1.0 || v < 0.0 {
             return Color::CYAN;
         };
@@ -101,3 +108,4 @@ impl Texture for ImageTexture {
         self.image.pixel(i, j, debugger)
     }
 }
+
