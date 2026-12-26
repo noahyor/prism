@@ -1,7 +1,5 @@
-use crate::{
-    math::{interval::Interval, vector::Vector3},
-    ray::Ray,
-};
+use crate::{math::interval::Interval, ray::Ray};
+use glam::DVec3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Aabb {
@@ -15,41 +13,23 @@ impl Aabb {
     //     AABB { x, y, z }
     // }
 
-    pub fn from(a: Vector3, b: Vector3) -> Self {
-        let x = if a.x() <= b.x() {
-            Interval {
-                min: a.x(),
-                max: b.x(),
-            }
+    pub fn from(a: DVec3, b: DVec3) -> Self {
+        let x = if a.x <= b.x {
+            Interval { min: a.x, max: b.x }
         } else {
-            Interval {
-                min: b.x(),
-                max: a.x(),
-            }
+            Interval { min: b.x, max: a.x }
         };
 
-        let y = if a.y() <= b.y() {
-            Interval {
-                min: a.y(),
-                max: b.y(),
-            }
+        let y = if a.y <= b.y {
+            Interval { min: a.y, max: b.y }
         } else {
-            Interval {
-                min: b.y(),
-                max: a.y(),
-            }
+            Interval { min: b.y, max: a.y }
         };
 
-        let z = if a.z() <= b.z() {
-            Interval {
-                min: a.z(),
-                max: b.z(),
-            }
+        let z = if a.z <= b.z {
+            Interval { min: a.z, max: b.z }
         } else {
-            Interval {
-                min: b.z(),
-                max: a.z(),
-            }
+            Interval { min: b.z, max: a.z }
         };
 
         Aabb { x, y, z }
@@ -75,9 +55,9 @@ impl Aabb {
         let mut max = ray_t.max;
         let mut min = ray_t.min;
 
-        let adinv = 1.0 / ray.dir.x();
-        let t0 = (self.x.min - ray.origin.x()) * adinv;
-        let t1 = (self.x.max - ray.origin.x()) * adinv;
+        let adinv = 1.0 / ray.dir.x;
+        let t0 = (self.x.min - ray.origin.x) * adinv;
+        let t1 = (self.x.max - ray.origin.x) * adinv;
 
         if t0 < t1 {
             if t0 > min {
@@ -99,9 +79,9 @@ impl Aabb {
             return None;
         }
 
-        let adinv = 1.0 / ray.dir.y();
-        let t0 = (self.y.min - ray.origin.y()) * adinv;
-        let t1 = (self.y.max - ray.origin.y()) * adinv;
+        let adinv = 1.0 / ray.dir.y;
+        let t0 = (self.y.min - ray.origin.y) * adinv;
+        let t1 = (self.y.max - ray.origin.y) * adinv;
 
         if t0 < t1 {
             if t0 > min {
@@ -123,9 +103,9 @@ impl Aabb {
             return None;
         }
 
-        let adinv = 1.0 / ray.dir.z();
-        let t0 = (self.z.min - ray.origin.z()) * adinv;
-        let t1 = (self.z.max - ray.origin.z()) * adinv;
+        let adinv = 1.0 / ray.dir.z;
+        let t0 = (self.z.min - ray.origin.z) * adinv;
+        let t1 = (self.z.max - ray.origin.z) * adinv;
 
         if t0 < t1 {
             if t0 > min {
@@ -152,17 +132,9 @@ impl Aabb {
 
     pub fn longest_axis(&self) -> usize {
         if self.x.size() > self.z.size() {
-            if self.x.size() > self.z.size() {
-                0
-            } else {
-                2
-            }
+            if self.x.size() > self.z.size() { 0 } else { 2 }
         } else {
-            if self.y.size() > self.z.size() {
-                1
-            } else {
-                2
-            }
+            if self.y.size() > self.z.size() { 1 } else { 2 }
         }
     }
 

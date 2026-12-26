@@ -1,14 +1,14 @@
-use crate::math::vector::Vector3;
+use glam::DVec3;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Ray {
-    pub origin: Vector3,
-    pub dir: Vector3,
+    pub origin: DVec3,
+    pub dir: DVec3,
     pub time: f64,
 }
 
 impl Ray {
-    pub fn at(&self, t: f64) -> Vector3 {
+    pub fn at(&self, t: f64) -> DVec3 {
         self.origin + self.dir * t
     }
 }

@@ -1,12 +1,13 @@
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
 
+use glam::DVec3;
+
 use crate::aabb::Aabb;
 use crate::anim::Animation;
 use crate::hit::{Hit, Hittable};
 use crate::material::Material;
 use crate::math::interval::Interval;
-use crate::math::vector::Vector3;
 use crate::ray::Ray;
 use crate::writer::Debugger;
 
@@ -28,7 +29,7 @@ impl Sphere {
         debugger: Debugger,
     ) -> Self {
         Self::new(
-            Animation::constant(Vector3(x, y, z), radius),
+            Animation::constant(DVec3::new(x, y, z), radius),
             radius,
             material,
             debugger,
@@ -52,7 +53,7 @@ impl Sphere {
     }
 
     pub fn new_const_pos(
-        pos: Vector3,
+        pos: DVec3,
         radius: f64,
         material: Arc<Box<dyn Material>>,
         debugger: Debugger,
@@ -72,9 +73,9 @@ impl Sphere {
         Box::new(self)
     }
 
-    fn get_sphere_uv(p: Vector3) -> (f64, f64) {
-        let theta = (-p.y()).acos();
-        let phi = (-p.z()).atan2(p.x()) + PI;
+    fn get_sphere_uv(p: DVec3) -> (f64, f64) {
+        let theta = (-p.y).acos();
+        let phi = (-p.z).atan2(p.x) + PI;
 
         let u = phi / TAU;
         let v = theta / PI;
@@ -88,7 +89,7 @@ impl Hittable for Sphere {
         let cur_pos = self.anim.sample(ray.time);
         let oc = cur_pos - ray.origin;
         let a = ray.dir.length_squared();
-        let h = ray.dir.dot(&oc);
+        let h = ray.dir.dot(oc);
         let c = oc.length_squared() - self.radius * self.radius;
 
         let discr = h * h - a * c;
@@ -108,7 +109,7 @@ impl Hittable for Sphere {
 
         let point = ray.at(root);
         let outward_normal = (point - cur_pos) / self.radius;
-        let front_face = ray.dir.dot(&outward_normal) < 0.0;
+        let front_face = ray.dir.dot(outward_normal) < 0.0;
         let normal = if front_face {
             outward_normal
         } else {

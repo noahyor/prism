@@ -1,33 +1,32 @@
 use rand::random;
 use threadpool::ThreadPool;
 
-use crate::{
-    math::util::degrees_to_radians, math::vector::Vector3, quality::QualityOptions, ray::Ray,
-};
+use crate::{math::util::degrees_to_radians, quality::QualityOptions, ray::Ray};
+use glam::DVec3;
 
 #[derive(Clone)]
 pub struct Camera {
     // "Public"
     pub img_width: usize,
-    pub pos: Vector3,
+    pub pos: DVec3,
     pub samples_per_pixel: usize,
     pub max_depth: usize,
-    // lookat: Vector3,
-    // vup: Vector3,
+    // lookat: DVec3,
+    // vup: DVec3,
     defocus_angle: f64,
     // focus_dist: f64,
 
     // "Private"
     pub img_height: usize,
     pub pixel_samples_scale: f64,
-    pub pixel00: Vector3,
-    pixel_du: Vector3,
-    pixel_dv: Vector3,
-    // u: Vector3,
-    // v: Vector3,
-    // w: Vector3,
-    defocus_u: Vector3,
-    defocus_v: Vector3,
+    pub pixel00: DVec3,
+    pixel_du: DVec3,
+    pixel_dv: DVec3,
+    // u: DVec3,
+    // v: DVec3,
+    // w: DVec3,
+    defocus_u: DVec3,
+    defocus_v: DVec3,
 
     // Other
     pub threadpool: ThreadPool,
@@ -37,10 +36,10 @@ impl Camera {
     pub fn new(
         quality: QualityOptions,
         img_aspect: f64,
-        pos: Vector3,
+        pos: DVec3,
         vert_fov: f64,
-        lookat: Vector3,
-        vup: Vector3,
+        lookat: DVec3,
+        vup: DVec3,
         defocus_angle: f64,
         focus_dist: f64,
         num_threads: usize,
@@ -56,9 +55,9 @@ impl Camera {
         let view_height = 2.0 * h * focus_dist;
         let view_width = view_height * (quality.img_width as f64 / img_height as f64);
 
-        let w = (pos - lookat).unit();
-        let u = vup.cross(&w).unit();
-        let v = w.cross(&u);
+        let w = (pos - lookat).normalize();
+        let u = vup.cross(w).normalize();
+        let v = w.cross(u);
 
         let view_u = u * view_width;
         let view_v = -v * view_height;
@@ -104,8 +103,8 @@ impl Camera {
     pub fn get_ray(&self, i: usize, j: usize) -> Ray {
         let offset = self.sample_square();
         let pixel_sample = self.pixel00
-            + self.pixel_du * (i as f64 + offset.x())
-            + self.pixel_dv * (j as f64 + offset.y());
+            + self.pixel_du * (i as f64 + offset.x)
+            + self.pixel_dv * (j as f64 + offset.y);
 
         let origin = if self.defocus_angle <= 0.0 {
             self.pos
@@ -118,17 +117,17 @@ impl Camera {
         Ray { origin, dir, time }
     }
 
-    fn sample_square(&self) -> Vector3 {
-        Vector3(
+    fn sample_square(&self) -> DVec3 {
+        DVec3::new(
             rand::random::<f64>() - 0.5,
             rand::random::<f64>() - 0.5,
             0.0,
         )
     }
 
-    fn defocus_sample(&self) -> Vector3 {
-        let p = Vector3::random_unit_disc();
-        self.pos + (self.defocus_u * p.x()) + (self.defocus_v * p.y())
+    fn defocus_sample(&self) -> DVec3 {
+        let p = crate::math::util::random_in_disc();
+        self.pos + (self.defocus_u * p.x) + (self.defocus_v * p.y)
     }
 
     pub fn total_pixels(&self) -> usize {
@@ -139,10 +138,10 @@ impl Camera {
 pub struct CameraBuilder {
     quality: QualityOptions,
     img_aspect: f64,
-    pos: Vector3,
+    pos: DVec3,
     vert_fov: f64,
-    lookat: Vector3,
-    vup: Vector3,
+    lookat: DVec3,
+    vup: DVec3,
     defocus_angle: f64,
     focus_dist: f64,
     num_threads: usize,
@@ -153,10 +152,10 @@ impl CameraBuilder {
         Self {
             quality: QualityOptions::DEFAULT,
             img_aspect: 16.0 / 9.0,
-            pos: Vector3(0.0, 0.0, 0.0),
+            pos: DVec3::new(0.0, 0.0, 0.0),
             vert_fov: 20.0,
-            lookat: Vector3(1.0, 0.0, 0.0),
-            vup: Vector3(0.0, 1.0, 0.0),
+            lookat: DVec3::new(1.0, 0.0, 0.0),
+            vup: DVec3::new(0.0, 1.0, 0.0),
             defocus_angle: 0.0,
             focus_dist: 10.0,
             num_threads: 8,

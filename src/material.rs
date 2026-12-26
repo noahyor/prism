@@ -5,9 +5,9 @@ use crate::{
     hit::{Hit, Hittable},
     ray::Ray,
     texture::{SolidTexture, Texture},
-    math::vector::Vector3,
     writer::Debugger,
 };
+use glam::DVec3;
 
 pub trait Material: Send + Sync {
     fn scatter(&self, r_in: &Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)>;
@@ -35,8 +35,8 @@ impl Lambertian {
 
 impl Material for Lambertian {
     fn scatter(&self, r_in: &Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)> {
-        let mut dir = hit.normal + Vector3::random_unit();
-        if dir.is_near_zero() {
+        let mut dir = hit.normal + crate::math::util::random_unit();
+        if dir.length_squared() < 1e-5 {
             dir = hit.normal
         };
         let scatter = Ray {
@@ -69,15 +69,15 @@ impl Metal {
 
 impl Material for Metal {
     fn scatter(&self, r_in: &Ray, hit: &Hit, _debugger: Debugger) -> Option<(Color, Ray)> {
-        let dir = r_in.dir.reflect(&hit.normal);
-        let dir = dir.unit() + (Vector3::random_unit() * self.fuzz);
+        let dir = r_in.dir.reflect(hit.normal);
+        let dir = dir.normalize() + (crate::math::util::random_unit() * self.fuzz);
         let scatter = Ray {
             origin: hit.p,
             dir,
             time: r_in.time,
         };
         let attenuation = self.albedo;
-        if scatter.dir.dot(&hit.normal) > 0.0 {
+        if scatter.dir.dot(hit.normal) > 0.0 {
             Some((attenuation, scatter))
         } else {
             None
@@ -113,14 +113,14 @@ impl Material for Dielectric {
         } else {
             self.index
         };
-        let unit_dir = r_in.dir.unit();
-        let cos_theta = -unit_dir.dot(&hit.normal).min(1.0);
+        let unit_dir = r_in.dir.normalize();
+        let cos_theta = -unit_dir.dot(hit.normal).min(1.0);
         let sin_theta = (1.0 - cos_theta * cos_theta).sqrt();
         let refract = ri * sin_theta <= 1.0;
         let dir = if !refract || self.reflectance(cos_theta, ri) > rand::random() {
-            unit_dir.reflect(&hit.normal)
+            unit_dir.reflect(hit.normal)
         } else {
-            unit_dir.refract(&hit.normal, ri)
+            unit_dir.refract(hit.normal, ri)
         };
         let scattered = Ray {
             origin: hit.p,
@@ -137,4 +137,3 @@ pub struct Portal {
 }
 
 impl Portal {}
-

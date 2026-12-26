@@ -1,6 +1,5 @@
-use rand::{random, Rng};
-
-use crate::math::vector::Vector3;
+use glam::DVec3;
+use rand::{RngExt, random};
 
 pub struct Perlin {
     rand_float: [f64; 256],
@@ -25,10 +24,10 @@ impl Perlin {
         }
     }
 
-    pub fn noise(&self, p: &Vector3) -> f64 {
-        let i = (4.0 * p.x()) as usize & 255;
-        let j = (4.0 * p.y()) as usize & 255;
-        let k = (4.0 * p.z()) as usize & 255;
+    pub fn noise(&self, p: &DVec3) -> f64 {
+        let i = (4.0 * p.x) as usize & 255;
+        let j = (4.0 * p.y) as usize & 255;
+        let k = (4.0 * p.z) as usize & 255;
 
         self.rand_float[self.perm_x[i] ^ self.perm_y[j] ^ self.perm_z[k]]
     }

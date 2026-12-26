@@ -1,7 +1,8 @@
-use crate::{aabb::Aabb, math::interval::Interval, math::util::lerp, math::vector::Vector3};
+use crate::{aabb::Aabb, math::interval::Interval, math::util::lerp};
+use glam::DVec3;
 
 pub trait Curve: Sync + Send {
-    fn sample(&self, u: f64) -> Vector3;
+    fn sample(&self, u: f64) -> DVec3;
 }
 
 pub trait BoundedCurve: Curve {
@@ -21,11 +22,11 @@ pub trait BoundedCurve: Curve {
 }
 
 pub struct LinearSpline {
-    controls: Vec<Vector3>,
+    controls: Vec<DVec3>,
 }
 
 impl LinearSpline {
-    pub fn new(controls: Vec<Vector3>) -> Self {
+    pub fn new(controls: Vec<DVec3>) -> Self {
         LinearSpline { controls }
     }
 
@@ -35,7 +36,7 @@ impl LinearSpline {
 }
 
 impl Curve for LinearSpline {
-    fn sample(&self, u: f64) -> Vector3 {
+    fn sample(&self, u: f64) -> DVec3 {
         let segment = u.floor() as usize;
         if segment as f64 == u {
             return self.controls[segment];
@@ -62,17 +63,17 @@ impl BoundedCurve for LinearSpline {
 }
 
 pub struct ConstantSpline {
-    point: Vector3,
+    point: DVec3,
 }
 
 impl ConstantSpline {
-    pub fn new(point: Vector3) -> Self {
+    pub fn new(point: DVec3) -> Self {
         Self { point }
     }
 }
 
 impl Curve for ConstantSpline {
-    fn sample(&self, _u: f64) -> Vector3 {
+    fn sample(&self, _u: f64) -> DVec3 {
         self.point
     }
 }

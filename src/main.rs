@@ -14,29 +14,27 @@ mod renderer;
 mod scene;
 mod sphere;
 mod spline;
+#[cfg(test)]
+mod tests;
 mod texture;
 mod writer;
 
-#[cfg(test)]
-mod tests;
+use crate::anim::Animation;
+use crate::bvh::BVHNode;
+use crate::camera::Camera;
+use crate::color::Color;
+use crate::hit::HittableList;
+use crate::material::{Dielectric, Lambertian, Metal};
+use crate::quality::QualityOptions;
+use crate::renderer::{DefaultRenderer, ScreenUV, UV};
+use crate::scene::Scene;
+use crate::sphere::Sphere;
+use crate::texture::{CheckerTexture, ImageTexture};
+use crate::writer::Debugger;
+use glam::DVec3;
+use rand::random;
 
 use std::time::Instant;
-
-use anim::Animation;
-use bvh::BVHNode;
-use camera::Camera;
-use color::Color;
-use hit::HittableList;
-use material::{Dielectric, Lambertian, Metal};
-use math::vector::Vector3;
-use quality::QualityOptions;
-use rand::random;
-use renderer::{DefaultRenderer, ScreenUV, UV};
-use scene::Scene;
-use sphere::Sphere;
-use texture::{CheckerTexture, ImageTexture};
-
-use crate::writer::Debugger;
 
 const SCENE_ID: usize = 0;
 
@@ -95,10 +93,10 @@ fn bouncing_spheres() -> Scene {
     let camera = Camera::new(
         QualityOptions::DEFAULT,
         16.0 / 9.0,
-        Vector3(13.0, 2.0, 3.0),
+        DVec3::new(13.0, 2.0, 3.0),
         20.0,
-        Vector3(0.0, 0.0, 0.0),
-        Vector3(0.0, 1.0, 0.0),
+        DVec3::new(0.0, 0.0, 0.0),
+        DVec3::new(0.0, 1.0, 0.0),
         0.6,
         10.0,
         8,
@@ -138,13 +136,13 @@ fn bouncing_spheres() -> Scene {
         for b in -11..11 {
             let b = b as f64;
             let choose_mat: f64 = random();
-            let center = Vector3(a + 0.9 * random::<f64>(), 0.2, b + 0.9 * random::<f64>());
+            let center = DVec3::new(a + 0.9 * random::<f64>(), 0.2, b + 0.9 * random::<f64>());
 
-            if (center - Vector3(4.0, 0.2, 0.0)).length() > 0.9 {
+            if (center - DVec3::new(4.0, 0.2, 0.0)).length() > 0.9 {
                 if choose_mat < 0.8 {
                     let albedo = Color::random() * Color::random();
                     let material = Lambertian::from_const_col(albedo).to_dyn();
-                    let pos_2 = center + Vector3::from(0.0, 0.0, 0.0);
+                    let pos_2 = center + DVec3::Z;
                     world.add(
                         Sphere::new(
                             Animation::linear(vec![center, pos_2], 0.2),
@@ -194,10 +192,10 @@ fn checkered_spheres() -> Scene {
     let camera = Camera::new(
         QualityOptions::DEFAULT,
         16.0 / 9.0,
-        Vector3(13.0, 2.0, 3.0),
+        DVec3::new(13.0, 2.0, 3.0),
         20.0,
-        Vector3(0.0, 0.0, 0.0),
-        Vector3(0.0, 1.0, 0.0),
+        DVec3::new(0.0, 0.0, 0.0),
+        DVec3::new(0.0, 1.0, 0.0),
         0.0,
         10.0,
         8,
@@ -225,7 +223,7 @@ fn checkered_spheres() -> Scene {
 
     world.add(
         Sphere::new_const_pos(
-            Vector3(0.0, -10.0, 0.0),
+            DVec3::new(0.0, -10.0, 0.0),
             10.0,
             checker.clone(),
             debugger.clone(),
@@ -246,10 +244,10 @@ fn earth() -> Scene {
     let camera = Camera::new(
         QualityOptions::DEFAULT,
         16.0 / 9.0,
-        Vector3(0.0, 0.0, 12.0),
+        DVec3::new(0.0, 0.0, 12.0),
         20.0,
-        Vector3(0.0, 0.0, 0.0),
-        Vector3(0.0, 1.0, 0.0),
+        DVec3::new(0.0, 0.0, 0.0),
+        DVec3::new(0.0, 1.0, 0.0),
         0.0,
         10.0,
         8,

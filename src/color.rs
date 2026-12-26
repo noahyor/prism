@@ -6,7 +6,8 @@ use std::{
 
 use rand::random;
 
-use crate::{math::interval::Interval, math::vector::Vector3};
+use crate::math::interval::Interval;
+use glam::DVec3;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Color {
@@ -82,19 +83,19 @@ fn linear_to_gamma(component: f64) -> f64 {
     }
 }
 
-impl From<Vector3> for Color {
-    fn from(value: Vector3) -> Self {
+impl From<DVec3> for Color {
+    fn from(value: DVec3) -> Self {
         Color {
-            r: value.x(),
-            g: value.y(),
-            b: value.z(),
+            r: value.x,
+            g: value.y,
+            b: value.z,
         }
     }
 }
 
-impl Into<Vector3> for Color {
-    fn into(self) -> Vector3 {
-        Vector3(self.r, self.g, self.b)
+impl Into<DVec3> for Color {
+    fn into(self) -> DVec3 {
+        DVec3::new(self.r, self.g, self.b)
     }
 }
 

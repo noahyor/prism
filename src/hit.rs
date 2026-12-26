@@ -4,14 +4,15 @@ use crate::{
     aabb::Aabb,
     color::Color,
     material::Material,
-    math::{interval::Interval, util::lerp, vector::Vector3},
+    math::{interval::Interval, util::lerp},
     ray::Ray,
     writer::Debugger,
 };
+use glam::DVec3;
 
 pub struct Hit {
-    pub p: Vector3,
-    pub normal: Vector3,
+    pub p: DVec3,
+    pub normal: DVec3,
     pub material: Arc<Box<dyn Material>>,
     pub t: f64,
     pub u: f64,
@@ -42,8 +43,8 @@ pub trait Hittable: Send + Sync {
                 }
             }
             None => {
-                let unit_dir = ray.dir.unit();
-                let a = 0.5 * (unit_dir.y() + 1.0);
+                let unit_dir = ray.dir.normalize();
+                let a = 0.5 * (unit_dir.y + 1.0);
                 let white = Color {
                     r: 1.0,
                     g: 1.0,
