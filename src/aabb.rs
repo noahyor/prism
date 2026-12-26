@@ -1,18 +1,21 @@
-use crate::{interval::Interval, ray::Ray, vector::Point3};
+use crate::{
+    math::{interval::Interval, vector::Vector3},
+    ray::Ray,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct AABB {
+pub struct Aabb {
     pub x: Interval,
     pub y: Interval,
     pub z: Interval,
 }
 
-impl AABB {
+impl Aabb {
     // pub fn new(x: Interval, y: Interval, z: Interval) -> Self {
     //     AABB { x, y, z }
     // }
 
-    pub fn from(a: Point3, b: Point3) -> Self {
+    pub fn from(a: Vector3, b: Vector3) -> Self {
         let x = if a.x() <= b.x() {
             Interval {
                 min: a.x(),
@@ -49,11 +52,11 @@ impl AABB {
             }
         };
 
-        AABB { x, y, z }
+        Aabb { x, y, z }
     }
 
-    pub fn enclose(a: &AABB, b: &AABB) -> Self {
-        AABB {
+    pub fn enclose(a: &Aabb, b: &Aabb) -> Self {
+        Aabb {
             x: Interval::enclose(&a.x, &b.x),
             y: Interval::enclose(&a.y, &b.y),
             z: Interval::enclose(&a.z, &b.z),
@@ -61,7 +64,7 @@ impl AABB {
     }
 
     pub fn expand(&self, delta: f64) -> Self {
-        AABB {
+        Aabb {
             x: self.x.expand(delta),
             y: self.y.expand(delta),
             z: self.z.expand(delta),
@@ -167,13 +170,13 @@ impl AABB {
         self.x.is_norm() && self.y.is_norm() && self.z.is_norm()
     }
 
-    pub const EMPTY: AABB = AABB {
+    pub const EMPTY: Aabb = Aabb {
         x: Interval::EMPTY,
         y: Interval::EMPTY,
         z: Interval::EMPTY,
     };
 
-    pub const UNIVERSE: AABB = AABB {
+    pub const UNIVERSE: Aabb = Aabb {
         x: Interval::UNIVERSE,
         y: Interval::UNIVERSE,
         z: Interval::UNIVERSE,

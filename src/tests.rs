@@ -1,8 +1,8 @@
 use crate::{
-    aabb::AABB,
-    math::lerp,
+    aabb::Aabb,
+    math::util::lerp,
+    math::vector::Vector3,
     spline::{ConstantSpline, Curve, LinearSpline},
-    vector::{Point3, Vector3},
 };
 
 #[test]
@@ -29,7 +29,7 @@ fn linear_spline() {
     let point1 = Vector3(1.0, 1.0, 1.0);
     let point2 = Vector3(-1.0, -1.0, -1.0);
     let spline = LinearSpline::new(vec![point1, point2]);
-    assert_eq!(spline.bound_segment(0), AABB::from(point1, point2));
+    assert_eq!(spline.bound_segment(0), Aabb::from(point1, point2));
     assert_eq!(spline.sample(0.0), point1);
     assert_eq!(spline.sample(1.0), point2);
     assert_eq!(spline.sample(0.5), Vector3::new())

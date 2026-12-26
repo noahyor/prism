@@ -5,7 +5,7 @@ use crate::{
     hit::{Hit, Hittable},
     ray::Ray,
     texture::{SolidTexture, Texture},
-    vector::Vector3,
+    math::vector::Vector3,
     writer::Debugger,
 };
 

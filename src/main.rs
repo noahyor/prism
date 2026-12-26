@@ -6,10 +6,8 @@ mod color;
 mod debug;
 mod hit;
 mod image;
-mod interval;
 mod material;
 mod math;
-mod perlin;
 mod quality;
 mod ray;
 mod renderer;
@@ -17,8 +15,6 @@ mod scene;
 mod sphere;
 mod spline;
 mod texture;
-mod util;
-mod vector;
 mod writer;
 
 #[cfg(test)]
@@ -32,13 +28,15 @@ use camera::Camera;
 use color::Color;
 use hit::HittableList;
 use material::{Dielectric, Lambertian, Metal};
+use math::vector::Vector3;
 use quality::QualityOptions;
 use rand::random;
 use renderer::{DefaultRenderer, ScreenUV, UV};
 use scene::Scene;
 use sphere::Sphere;
 use texture::{CheckerTexture, ImageTexture};
-use vector::Vector3;
+
+use crate::writer::Debugger;
 
 const SCENE_ID: usize = 0;
 
@@ -105,8 +103,9 @@ fn bouncing_spheres() -> Scene {
         10.0,
         8,
     );
+    let debugger = Debugger::new("debug.txt");
 
-    let mut world = HittableList::new();
+    let mut world = HittableList::new(debugger.clone());
 
     let checker = CheckerTexture::from_const_col(
         0.32,
@@ -123,8 +122,15 @@ fn bouncing_spheres() -> Scene {
     )
     .to_box();
     world.add(
-        Sphere::from_const_pos(0.0, -1000.0, 0.0, 1000.0, Lambertian::new(checker).to_dyn())
-            .as_box(),
+        Sphere::from_const_pos(
+            0.0,
+            -1000.0,
+            0.0,
+            1000.0,
+            Lambertian::new(checker).to_dyn(),
+            debugger.clone(),
+        )
+        .as_box(),
     );
 
     for a in -11..11 {
@@ -140,24 +146,33 @@ fn bouncing_spheres() -> Scene {
                     let material = Lambertian::from_const_col(albedo).to_dyn();
                     let pos_2 = center + Vector3::from(0.0, 0.0, 0.0);
                     world.add(
-                        Sphere::new(Animation::linear(vec![center, pos_2], 0.2), 0.2, material)
-                            .as_box(),
+                        Sphere::new(
+                            Animation::linear(vec![center, pos_2], 0.2),
+                            0.2,
+                            material,
+                            debugger.clone(),
+                        )
+                        .as_box(),
                     );
                 } else if choose_mat < 0.95 {
                     let albedo = Color::random_with(0.5, 1.0);
                     let fuzz = random::<f64>() * 0.5;
                     let material = Metal { albedo, fuzz }.to_dyn();
-                    world.add(Sphere::new_const_pos(center, 0.2, material).as_box());
+                    world.add(
+                        Sphere::new_const_pos(center, 0.2, material, debugger.clone()).as_box(),
+                    );
                 } else {
                     let material = Dielectric::from(1.5).to_dyn();
-                    world.add(Sphere::new_const_pos(center, 0.2, material).as_box());
+                    world.add(
+                        Sphere::new_const_pos(center, 0.2, material, debugger.clone()).as_box(),
+                    );
                 }
             }
         }
     }
 
     let material = Dielectric::from(1.5).to_dyn();
-    world.add(Sphere::from_const_pos(0.0, 1.0, 0.0, 1.0, material).as_box());
+    world.add(Sphere::from_const_pos(0.0, 1.0, 0.0, 1.0, material, debugger.clone()).as_box());
 
     let material = Lambertian::from_const_col(Color {
         r: 0.4,
@@ -165,12 +180,12 @@ fn bouncing_spheres() -> Scene {
         b: 0.1,
     })
     .to_dyn();
-    world.add(Sphere::from_const_pos(-4.0, 1.0, 0.0, 1.0, material).as_box());
+    world.add(Sphere::from_const_pos(-4.0, 1.0, 0.0, 1.0, material, debugger.clone()).as_box());
 
     let material = Metal::from(0.7, 0.6, 0.5, 0.0).to_dyn();
-    world.add(Sphere::from_const_pos(4.0, 1.0, 0.0, 1.0, material).as_box());
+    world.add(Sphere::from_const_pos(4.0, 1.0, 0.0, 1.0, material, debugger.clone()).as_box());
 
-    let bvh = BVHNode::new(world.objects(), "debug.txt");
+    let bvh = BVHNode::new(world.objects(), debugger);
 
     Scene::new(camera, bvh)
 }
@@ -188,7 +203,8 @@ fn checkered_spheres() -> Scene {
         8,
     );
 
-    let mut world = HittableList::new();
+    let debugger = Debugger::new("debug.txt");
+    let mut world = HittableList::new(debugger.clone());
     let checker = Lambertian::new(
         CheckerTexture::from_const_col(
             0.32,
@@ -207,11 +223,21 @@ fn checkered_spheres() -> Scene {
     )
     .to_dyn();
 
-    world.add(Sphere::new_const_pos(Vector3(0.0, -10.0, 0.0), 10.0, checker.clone()).as_box());
+    world.add(
+        Sphere::new_const_pos(
+            Vector3(0.0, -10.0, 0.0),
+            10.0,
+            checker.clone(),
+            debugger.clone(),
+        )
+        .as_box(),
+    );
 
-    world.add(Sphere::from_const_pos(0.0, 10.0, 0.0, 10.0, checker.clone()).as_box());
+    world.add(
+        Sphere::from_const_pos(0.0, 10.0, 0.0, 10.0, checker.clone(), debugger.clone()).as_box(),
+    );
 
-    let root = BVHNode::new(world.objects(), "debug.txt");
+    let root = BVHNode::new(world.objects(), debugger);
 
     Scene::new(camera, root)
 }
@@ -232,9 +258,20 @@ fn earth() -> Scene {
     let earth_texture = ImageTexture::new("img/map.png".to_string()).to_box();
     // let earth_texture = DebugTexture::new(debug::DebugType::UV).to_dyn();
     let earth_surface = Lambertian::new(earth_texture).to_dyn();
-    let globe = Sphere::from_const_pos(0.0, 0.0, 0.0, 2.0, earth_surface).as_box();
+    let globe = Sphere::from_const_pos(
+        0.0,
+        0.0,
+        0.0,
+        2.0,
+        earth_surface,
+        Debugger::new("debug.txt"),
+    )
+    .as_box();
 
-    Scene::new(camera, BVHNode::new(vec![globe], "debug.txt"))
+    Scene::new(
+        camera,
+        BVHNode::new(vec![globe], Debugger::new("debug.txt")),
+    )
 }
 
 fn get_time_str(seconds: usize) -> String {
@@ -286,4 +323,3 @@ fn get_time_str(seconds: usize) -> String {
         weeks_str, days_str, hours_str, minutes_str, seconds_str
     )
 }
-

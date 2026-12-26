@@ -6,7 +6,7 @@ use std::{
 
 use rand::random;
 
-use crate::{interval::Interval, vector::Vector3};
+use crate::{math::interval::Interval, math::vector::Vector3};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Color {

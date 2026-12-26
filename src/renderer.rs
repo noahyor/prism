@@ -12,7 +12,7 @@ use crate::{
     bvh::BVHNode,
     color::{Color, Pixel},
     hit::Hittable,
-    interval::Interval,
+    math::interval::Interval,
     ray::Ray,
     scene::Scene,
     writer::{Debugger, ImgWriter},
@@ -63,8 +63,7 @@ impl Renderer for DefaultRenderer {
                 let mut color = Color::BLACK;
                 for _ in 0..(td.scene.camera.samples_per_pixel) {
                     let ray = td.scene.camera.get_ray(td.i, td.j);
-                    color +=
-                        ray.color(td.scene.camera.max_depth, &*td.scene.root, debugger.clone());
+                    color += td.scene.root.color(td.scene.camera.max_depth, &ray);
                 }
                 let color = color * td.scene.camera.pixel_samples_scale;
 

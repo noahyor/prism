@@ -1,12 +1,12 @@
 use crate::{
     color::Color,
     image::{self, ImgData},
-    vector::Point3,
+    math::vector::Vector3,
     writer::Debugger,
 };
 
 pub trait Texture: Send + Sync {
-    fn value(&self, u: f64, v: f64, p: &Point3, debugger: Debugger) -> Color;
+    fn value(&self, u: f64, v: f64, p: &Vector3, debugger: Debugger) -> Color;
 }
 
 pub struct SolidTexture {
@@ -30,7 +30,7 @@ impl SolidTexture {
 }
 
 impl Texture for SolidTexture {
-    fn value(&self, _u: f64, _v: f64, _p: &Point3, _debugger: Debugger) -> Color {
+    fn value(&self, _u: f64, _v: f64, _p: &Vector3, _debugger: Debugger) -> Color {
         self.albedo
     }
 }
@@ -64,7 +64,7 @@ impl CheckerTexture {
 }
 
 impl Texture for CheckerTexture {
-    fn value(&self, u: f64, v: f64, p: &Point3, debugger: Debugger) -> Color {
+    fn value(&self, u: f64, v: f64, p: &Vector3, debugger: Debugger) -> Color {
         let x = (self.inv_scale * p.x()).floor() as isize;
         let y = (self.inv_scale * p.y()).floor() as isize;
         let z = (self.inv_scale * p.z()).floor() as isize;
@@ -96,7 +96,7 @@ impl ImageTexture {
 }
 
 impl Texture for ImageTexture {
-    fn value(&self, u: f64, v: f64, _p: &Point3, debugger: Debugger) -> Color {
+    fn value(&self, u: f64, v: f64, _p: &Vector3, debugger: Debugger) -> Color {
         if u > 1.0 || u < 0.0 || v > 1.0 || v < 0.0 {
             return Color::CYAN;
         };

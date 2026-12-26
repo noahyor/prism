@@ -7,8 +7,6 @@ use crate::color::Color;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vector3(pub f64, pub f64, pub f64);
 
-pub type Point3 = Vector3;
-
 impl Vector3 {
     pub fn new() -> Self {
         Vector3(0.0, 0.0, 0.0)
@@ -35,7 +33,7 @@ impl Vector3 {
     }
 
     pub fn length(&self) -> f64 {
-        (self.length_squared()).sqrt()
+        self.length_squared().sqrt()
     }
 
     pub fn length_squared(&self) -> f64 {
@@ -69,9 +67,9 @@ impl Vector3 {
     pub fn random_unit() -> Self {
         loop {
             let p = Self::random_with(-1.0, 1.0);
-            let lensq = p.length_squared();
-            if 1e-160 < lensq && lensq <= 1.0 {
-                return p / lensq.sqrt();
+            let len_sq = p.length_squared();
+            if 1e-160 < len_sq && len_sq <= 1.0 {
+                return p / len_sq.sqrt();
             }
         }
     }

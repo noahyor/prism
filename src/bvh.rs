@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use crate::{
-    aabb::AABB,
+    aabb::Aabb,
     hit::{Hit, Hittable},
-    interval::Interval,
+    math::interval::Interval,
     ray::Ray,
     writer::Debugger,
 };
@@ -11,18 +11,19 @@ use crate::{
 pub struct BVHNode {
     left: Arc<Box<dyn Hittable>>,
     right: Option<Arc<Box<dyn Hittable>>>,
-    bbox: AABB,
+    bbox: Aabb,
+    debugger: Debugger,
 }
 
 impl BVHNode {
-    pub fn new(mut objects: Vec<Box<dyn Hittable>>, debug_file: &str) -> Self {
-        Self::new_internal(objects, 0, Debugger::new(debug_file))
+    pub fn new(mut objects: Vec<Box<dyn Hittable>>, debugger: Debugger) -> Self {
+        Self::new_internal(objects, 0, debugger)
     }
 
     fn new_internal(mut objects: Vec<Box<dyn Hittable>>, level: usize, debugger: Debugger) -> Self {
-        let mut bbox = AABB::EMPTY;
+        let mut bbox = Aabb::EMPTY;
         for object in &objects {
-            bbox = AABB::enclose(&bbox, object.bounding())
+            bbox = Aabb::enclose(&bbox, object.bounding())
         }
 
         let axis = bbox.longest_axis();
@@ -55,6 +56,7 @@ impl BVHNode {
                 left: Arc::new(obj),
                 right: None,
                 bbox,
+                debugger: debugger.clone(),
             }
         } else if len == 2 {
             let left = objects.remove(0);
@@ -64,7 +66,8 @@ impl BVHNode {
             BVHNode {
                 left: Arc::new(left),
                 right: Some(Arc::new(right)),
-                bbox: AABB::enclose(&left_bound, &right_bound),
+                bbox: Aabb::enclose(&left_bound, &right_bound),
+                debugger: debugger.clone(),
             }
         } else {
             objects[..].sort_by(compare);
@@ -84,6 +87,7 @@ impl BVHNode {
                 left,
                 right: Some(right),
                 bbox,
+                debugger: debugger.clone(),
             }
         }
     }
@@ -117,7 +121,11 @@ impl Hittable for BVHNode {
         }
     }
 
-    fn bounding(&self) -> &AABB {
+    fn debugger(&self) -> Debugger {
+        self.debugger.clone()
+    }
+
+    fn bounding(&self) -> &Aabb {
         &self.bbox
     }
 
@@ -129,4 +137,3 @@ impl Hittable for BVHNode {
             }
     }
 }
-
