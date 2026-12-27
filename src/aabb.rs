@@ -138,9 +138,9 @@ impl Aabb {
         }
     }
 
-    pub fn is_norm(&self) -> bool {
-        self.x.is_norm() && self.y.is_norm() && self.z.is_norm()
-    }
+    // pub fn is_norm(&self) -> bool {
+    //     self.x.is_norm() && self.y.is_norm() && self.z.is_norm()
+    // }
 
     pub const EMPTY: Aabb = Aabb {
         x: Interval::EMPTY,
@@ -148,9 +148,9 @@ impl Aabb {
         z: Interval::EMPTY,
     };
 
-    pub const UNIVERSE: Aabb = Aabb {
-        x: Interval::UNIVERSE,
-        y: Interval::UNIVERSE,
-        z: Interval::UNIVERSE,
-    };
+    // pub const UNIVERSE: Aabb = Aabb {
+    //     x: Interval::UNIVERSE,
+    //     y: Interval::UNIVERSE,
+    //     z: Interval::UNIVERSE,
+    // };
 }

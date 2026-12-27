@@ -69,7 +69,7 @@ impl Sphere {
         }
     }
 
-    pub fn as_box(self) -> Box<dyn Hittable> {
+    pub fn into_dyn(self) -> Box<dyn Hittable> {
         Box::new(self)
     }
 
@@ -118,7 +118,7 @@ impl Hittable for Sphere {
 
         let (u, v) = Self::get_sphere_uv(outward_normal);
 
-        return Some(Hit {
+        Some(Hit {
             p: point,
             normal,
             t: root,
@@ -126,7 +126,7 @@ impl Hittable for Sphere {
             v,
             front_face,
             material: self.material.clone(),
-        });
+        })
     }
 
     fn debugger(&self) -> Debugger {

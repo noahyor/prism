@@ -33,7 +33,7 @@ pub trait Hittable: Send + Sync {
                 if let Some((attenuation, new_dir)) =
                     hit.material.scatter(ray, &hit, self.debugger())
                 {
-                    if max_depth == 0 {
+                    if max_depth != 0 {
                         attenuation * self.color(max_depth - 1, &new_dir)
                     } else {
                         Color::BLACK
@@ -65,10 +65,6 @@ pub trait Hittable: Send + Sync {
     fn debugger(&self) -> Debugger;
 
     fn bounding(&self) -> &Aabb;
-
-    fn objects(&self) -> usize {
-        1
-    }
 }
 
 pub struct HittableList {
@@ -89,14 +85,6 @@ impl HittableList {
     pub fn add(&mut self, obj: Box<dyn Hittable>) {
         self.bbox = Aabb::enclose(&self.bbox, obj.bounding());
         self.vec.push(obj);
-    }
-
-    // pub fn clear(&mut self) {
-    //     self.vec.clear();
-    // }
-
-    pub fn num_objects(&self) -> usize {
-        self.vec.len()
     }
 
     pub fn objects(self) -> Vec<Box<dyn Hittable>> {
@@ -126,10 +114,6 @@ impl Hittable for HittableList {
 
     fn bounding(&self) -> &Aabb {
         &self.bbox
-    }
-
-    fn objects(&self) -> usize {
-        self.vec.len()
     }
 
     fn debugger(&self) -> Debugger {

@@ -3,7 +3,6 @@ mod anim;
 mod bvh;
 mod camera;
 mod color;
-mod debug;
 mod hit;
 mod image;
 mod material;
@@ -21,11 +20,10 @@ mod writer;
 
 use crate::anim::Animation;
 use crate::bvh::BVHNode;
-use crate::camera::Camera;
+use crate::camera::CameraBuilder;
 use crate::color::Color;
 use crate::hit::HittableList;
 use crate::material::{Dielectric, Lambertian, Metal};
-use crate::quality::QualityOptions;
 use crate::renderer::{DefaultRenderer, ScreenUV, UV};
 use crate::scene::Scene;
 use crate::sphere::Sphere;
@@ -43,7 +41,7 @@ const RENDERER: usize = 0;
 const FILE_OUT: &str = "out.ppm";
 
 fn main() {
-    print!("Generating Scene...  ");
+    println!("Generating Scene...  ");
 
     let scene = match SCENE_ID {
         0 => bouncing_spheres(),
@@ -53,36 +51,18 @@ fn main() {
     };
 
     let renderer = match RENDERER {
-        0 => DefaultRenderer::new(),
-        1 => ScreenUV::new(),
-        2 => UV::new(),
+        0 => DefaultRenderer::new_dyn(),
+        1 => ScreenUV::new_dyn(),
+        2 => UV::new_dyn(),
         i => panic!("The renderer ID {i} does not exist!"),
     };
 
-    println!("Done!");
-
-    println!(
-        "This program will render {} objects into a {} by {} image ({}K pixels) into {}.",
-        scene.objects(),
-        scene.camera.img_height,
-        scene.camera.img_width,
-        scene.camera.total_pixels() / 1000,
-        FILE_OUT,
-    );
-
-    println!("Are you sure you want to continue? (Ctrl-c if you don't)");
-    let _ = std::io::stdin().read_line(&mut String::new()).unwrap();
-
     println!("Rendering...");
-
     let begin = Instant::now();
-
     renderer.render(scene);
-
     let elapsed = begin.elapsed();
 
     println!("Done!");
-
     println!(
         "Successfully rendered scene in {}",
         get_time_str(elapsed.as_secs() as usize),
@@ -90,17 +70,11 @@ fn main() {
 }
 
 fn bouncing_spheres() -> Scene {
-    let camera = Camera::new(
-        QualityOptions::DEFAULT,
-        16.0 / 9.0,
-        DVec3::new(13.0, 2.0, 3.0),
-        20.0,
-        DVec3::new(0.0, 0.0, 0.0),
-        DVec3::new(0.0, 1.0, 0.0),
-        0.6,
-        10.0,
-        8,
-    );
+    let camera = CameraBuilder::new()
+        .pos(DVec3::new(13.0, 2.0, 3.0))
+        .defocus_angle(0.6)
+        // .defocus_angle(0.0)
+        .build();
     let debugger = Debugger::new("debug.txt");
 
     let mut world = HittableList::new(debugger.clone());
@@ -118,17 +92,17 @@ fn bouncing_spheres() -> Scene {
             b: 0.9,
         },
     )
-    .to_box();
+    .into_dyn();
     world.add(
         Sphere::from_const_pos(
             0.0,
             -1000.0,
             0.0,
             1000.0,
-            Lambertian::new(checker).to_dyn(),
+            Lambertian::new(checker).into_dyn(),
             debugger.clone(),
         )
-        .as_box(),
+        .into_dyn(),
     );
 
     for a in -11..11 {
@@ -141,8 +115,8 @@ fn bouncing_spheres() -> Scene {
             if (center - DVec3::new(4.0, 0.2, 0.0)).length() > 0.9 {
                 if choose_mat < 0.8 {
                     let albedo = Color::random() * Color::random();
-                    let material = Lambertian::from_const_col(albedo).to_dyn();
-                    let pos_2 = center + DVec3::Z;
+                    let material = Lambertian::from_const_col(albedo).into_dyn();
+                    let pos_2 = center + DVec3::Y * random::<f64>() * 0.2;
                     world.add(
                         Sphere::new(
                             Animation::linear(vec![center, pos_2], 0.2),
@@ -150,38 +124,38 @@ fn bouncing_spheres() -> Scene {
                             material,
                             debugger.clone(),
                         )
-                        .as_box(),
+                        .into_dyn(),
                     );
                 } else if choose_mat < 0.95 {
                     let albedo = Color::random_with(0.5, 1.0);
                     let fuzz = random::<f64>() * 0.5;
-                    let material = Metal { albedo, fuzz }.to_dyn();
+                    let material = Metal { albedo, fuzz }.into_dyn();
                     world.add(
-                        Sphere::new_const_pos(center, 0.2, material, debugger.clone()).as_box(),
+                        Sphere::new_const_pos(center, 0.2, material, debugger.clone()).into_dyn(),
                     );
                 } else {
-                    let material = Dielectric::from(1.5).to_dyn();
+                    let material = Dielectric::from(1.5).into_dyn();
                     world.add(
-                        Sphere::new_const_pos(center, 0.2, material, debugger.clone()).as_box(),
+                        Sphere::new_const_pos(center, 0.2, material, debugger.clone()).into_dyn(),
                     );
                 }
             }
         }
     }
 
-    let material = Dielectric::from(1.5).to_dyn();
-    world.add(Sphere::from_const_pos(0.0, 1.0, 0.0, 1.0, material, debugger.clone()).as_box());
+    let material = Dielectric::from(1.5).into_dyn();
+    world.add(Sphere::from_const_pos(0.0, 1.0, 0.0, 1.0, material, debugger.clone()).into_dyn());
 
     let material = Lambertian::from_const_col(Color {
         r: 0.4,
         g: 0.2,
         b: 0.1,
     })
-    .to_dyn();
-    world.add(Sphere::from_const_pos(-4.0, 1.0, 0.0, 1.0, material, debugger.clone()).as_box());
+    .into_dyn();
+    world.add(Sphere::from_const_pos(-4.0, 1.0, 0.0, 1.0, material, debugger.clone()).into_dyn());
 
-    let material = Metal::from(0.7, 0.6, 0.5, 0.0).to_dyn();
-    world.add(Sphere::from_const_pos(4.0, 1.0, 0.0, 1.0, material, debugger.clone()).as_box());
+    let material = Metal::from(0.7, 0.6, 0.5, 0.0).into_dyn();
+    world.add(Sphere::from_const_pos(4.0, 1.0, 0.0, 1.0, material, debugger.clone()).into_dyn());
 
     let bvh = BVHNode::new(world.objects(), debugger);
 
@@ -189,17 +163,7 @@ fn bouncing_spheres() -> Scene {
 }
 
 fn checkered_spheres() -> Scene {
-    let camera = Camera::new(
-        QualityOptions::DEFAULT,
-        16.0 / 9.0,
-        DVec3::new(13.0, 2.0, 3.0),
-        20.0,
-        DVec3::new(0.0, 0.0, 0.0),
-        DVec3::new(0.0, 1.0, 0.0),
-        0.0,
-        10.0,
-        8,
-    );
+    let camera = CameraBuilder::new().pos(DVec3::new(13.0, 2.0, 3.0)).build();
 
     let debugger = Debugger::new("debug.txt");
     let mut world = HittableList::new(debugger.clone());
@@ -217,9 +181,9 @@ fn checkered_spheres() -> Scene {
                 b: 0.9,
             },
         )
-        .to_box(),
+        .into_dyn(),
     )
-    .to_dyn();
+    .into_dyn();
 
     world.add(
         Sphere::new_const_pos(
@@ -228,11 +192,11 @@ fn checkered_spheres() -> Scene {
             checker.clone(),
             debugger.clone(),
         )
-        .as_box(),
+        .into_dyn(),
     );
 
     world.add(
-        Sphere::from_const_pos(0.0, 10.0, 0.0, 10.0, checker.clone(), debugger.clone()).as_box(),
+        Sphere::from_const_pos(0.0, 10.0, 0.0, 10.0, checker.clone(), debugger.clone()).into_dyn(),
     );
 
     let root = BVHNode::new(world.objects(), debugger);
@@ -241,21 +205,11 @@ fn checkered_spheres() -> Scene {
 }
 
 fn earth() -> Scene {
-    let camera = Camera::new(
-        QualityOptions::DEFAULT,
-        16.0 / 9.0,
-        DVec3::new(0.0, 0.0, 12.0),
-        20.0,
-        DVec3::new(0.0, 0.0, 0.0),
-        DVec3::new(0.0, 1.0, 0.0),
-        0.0,
-        10.0,
-        8,
-    );
+    let camera = CameraBuilder::new().pos(DVec3::new(0.0, 0.0, 12.0)).build();
 
-    let earth_texture = ImageTexture::new("img/map.png".to_string()).to_box();
+    let earth_texture = ImageTexture::new("img/map.png".to_string()).into_dyn();
     // let earth_texture = DebugTexture::new(debug::DebugType::UV).to_dyn();
-    let earth_surface = Lambertian::new(earth_texture).to_dyn();
+    let earth_surface = Lambertian::new(earth_texture).into_dyn();
     let globe = Sphere::from_const_pos(
         0.0,
         0.0,
@@ -264,7 +218,7 @@ fn earth() -> Scene {
         earth_surface,
         Debugger::new("debug.txt"),
     )
-    .as_box();
+    .into_dyn();
 
     Scene::new(
         camera,

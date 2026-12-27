@@ -18,13 +18,7 @@ impl SolidTexture {
         Self { albedo }
     }
 
-    pub fn from_rgb(r: f64, g: f64, b: f64) -> Self {
-        Self {
-            albedo: Color { r, g, b },
-        }
-    }
-
-    pub fn to_box(self) -> Box<dyn Texture> {
+    pub fn into_dyn(self) -> Box<dyn Texture> {
         Box::new(self)
     }
 }
@@ -51,14 +45,14 @@ impl CheckerTexture {
     }
 
     pub fn from_const_col(scale: f64, even: Color, odd: Color) -> Self {
-        Self {
-            inv_scale: 1.0 / scale,
-            even: SolidTexture::new(even).to_box(),
-            odd: SolidTexture::new(odd).to_box(),
-        }
+        Self::new(
+            scale,
+            SolidTexture::new(even).into_dyn(),
+            SolidTexture::new(odd).into_dyn(),
+        )
     }
 
-    pub fn to_box(self) -> Box<dyn Texture> {
+    pub fn into_dyn(self) -> Box<dyn Texture> {
         Box::new(self)
     }
 }
@@ -90,7 +84,7 @@ impl ImageTexture {
         }
     }
 
-    pub fn to_box(self) -> Box<dyn Texture> {
+    pub fn into_dyn(self) -> Box<dyn Texture> {
         Box::new(self)
     }
 }

@@ -16,9 +16,9 @@ pub trait BoundedCurve: Curve {
         self.bound().expand(radius)
     }
 
-    fn bound_segment_radius(&self, interval: Interval, radius: f64) -> Aabb {
-        self.bound_interval(interval).expand(radius)
-    }
+    // fn bound_segment_radius(&self, interval: Interval, radius: f64) -> Aabb {
+    //     self.bound_interval(interval).expand(radius)
+    // }
 }
 
 pub struct LinearSpline {

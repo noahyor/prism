@@ -2,12 +2,11 @@ use std::sync::Arc;
 
 use crate::{
     color::Color,
-    hit::{Hit, Hittable},
+    hit::{Hit /* Hittable */},
     ray::Ray,
     texture::{SolidTexture, Texture},
     writer::Debugger,
 };
-use glam::DVec3;
 
 pub trait Material: Send + Sync {
     fn scatter(&self, r_in: &Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)>;
@@ -24,11 +23,11 @@ impl Lambertian {
 
     pub fn from_const_col(albedo: Color) -> Self {
         Self {
-            texture: SolidTexture::new(albedo).to_box(),
+            texture: SolidTexture::new(albedo).into_dyn(),
         }
     }
 
-    pub fn to_dyn(self) -> Arc<Box<dyn Material>> {
+    pub fn into_dyn(self) -> Arc<Box<dyn Material>> {
         Arc::new(Box::new(self))
     }
 }
@@ -62,7 +61,7 @@ impl Metal {
         }
     }
 
-    pub fn to_dyn(self) -> Arc<Box<dyn Material>> {
+    pub fn into_dyn(self) -> Arc<Box<dyn Material>> {
         Arc::new(Box::new(self))
     }
 }
@@ -94,7 +93,7 @@ impl Dielectric {
         Dielectric { index }
     }
 
-    pub fn to_dyn(self) -> Arc<Box<dyn Material>> {
+    pub fn into_dyn(self) -> Arc<Box<dyn Material>> {
         Arc::new(Box::new(self))
     }
 
@@ -131,9 +130,9 @@ impl Material for Dielectric {
     }
 }
 
-pub struct Portal {
-    linked: Arc<Portal>,
-    parent: std::sync::Weak<Box<dyn Hittable>>,
-}
-
-impl Portal {}
+// pub struct Portal {
+//     linked: Arc<Portal>,
+//     parent: std::sync::Weak<Box<dyn Hittable>>,
+// }
+//
+// impl Portal {}

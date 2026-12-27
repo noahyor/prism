@@ -21,12 +21,6 @@ pub struct Pixel {
     pub id: usize,
 }
 
-impl Pixel {
-    pub fn index(&self) -> usize {
-        self.id
-    }
-}
-
 impl Color {
     pub fn write(self, writer: &mut BufWriter<File>) {
         let intensity = Interval {
@@ -93,9 +87,13 @@ impl From<DVec3> for Color {
     }
 }
 
-impl Into<DVec3> for Color {
-    fn into(self) -> DVec3 {
-        DVec3::new(self.r, self.g, self.b)
+impl From<Color> for DVec3 {
+    fn from(value: Color) -> Self {
+        DVec3 {
+            x: value.r,
+            y: value.g,
+            z: value.b,
+        }
     }
 }
 

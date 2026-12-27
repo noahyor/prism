@@ -41,9 +41,9 @@ impl Interval {
         }
     }
 
-    pub fn is_norm(&self) -> bool {
-        self.min <= self.max
-    }
+    // pub fn is_norm(&self) -> bool {
+    //     self.min <= self.max
+    // }
 
     pub const EMPTY: Interval = Interval {
         min: f64::INFINITY,

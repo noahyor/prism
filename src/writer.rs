@@ -9,7 +9,6 @@ use std::{
 pub struct ImgWriter {
     writer: BufWriter<File>,
     done: Vec<Pixel>,
-    img_width: usize,
 }
 
 impl ImgWriter {
@@ -20,7 +19,6 @@ impl ImgWriter {
         ImgWriter {
             writer,
             done: Vec::new(),
-            img_width,
         }
     }
 
@@ -48,17 +46,19 @@ impl ImgWriter {
     }
 
     fn finish(&mut self) {
-        self.done.sort_by(|a, b| a.index().cmp(&b.index()));
+        self.done.sort_by_key(|pixel| pixel.id);
         for pixel in &self.done {
             pixel.color.write(&mut self.writer);
         }
     }
 }
 
+#[allow(dead_code)]
 pub struct DebugWriter {
     handle: BufWriter<File>,
 }
 
+#[allow(dead_code)]
 impl DebugWriter {
     pub fn new(filename: &str) -> Self {
         Self {
@@ -79,11 +79,13 @@ impl DebugWriter {
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone)]
 pub struct Debugger {
     writer: Arc<Mutex<DebugWriter>>,
 }
 
+#[allow(dead_code)]
 impl Debugger {
     pub fn new(filename: &str) -> Self {
         Self {

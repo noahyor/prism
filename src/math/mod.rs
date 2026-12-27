@@ -1,3 +1,3 @@
 pub mod interval;
-pub mod perlin;
+// pub mod perlin;
 pub mod util;

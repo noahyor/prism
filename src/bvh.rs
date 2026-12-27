@@ -17,10 +17,6 @@ pub struct BVHNode {
 
 impl BVHNode {
     pub fn new(mut objects: Vec<Box<dyn Hittable>>, debugger: Debugger) -> Self {
-        Self::new_internal(objects, 0, debugger)
-    }
-
-    fn new_internal(mut objects: Vec<Box<dyn Hittable>>, level: usize, debugger: Debugger) -> Self {
         let mut bbox = Aabb::EMPTY;
         for object in &objects {
             bbox = Aabb::enclose(&bbox, object.bounding())
@@ -29,17 +25,17 @@ impl BVHNode {
         let axis = bbox.longest_axis();
 
         let compare = match axis {
-            0 => |a: &Box<dyn Hittable>, b: &Box<dyn Hittable>| {
+            0 => |a: &dyn Hittable, b: &dyn Hittable| {
                 let a_interval = a.bounding().x;
                 let b_interval = b.bounding().x;
                 a_interval.min.partial_cmp(&b_interval.min).unwrap()
             },
-            1 => |a: &Box<dyn Hittable>, b: &Box<dyn Hittable>| {
+            1 => |a: &dyn Hittable, b: &dyn Hittable| {
                 let a_interval = a.bounding().y;
                 let b_interval = b.bounding().y;
                 a_interval.min.partial_cmp(&b_interval.min).unwrap()
             },
-            2 => |a: &Box<dyn Hittable>, b: &Box<dyn Hittable>| {
+            2 => |a: &dyn Hittable, b: &dyn Hittable| {
                 let a_interval = a.bounding().z;
                 let b_interval = b.bounding().z;
                 a_interval.min.partial_cmp(&b_interval.min).unwrap()
@@ -51,7 +47,7 @@ impl BVHNode {
 
         if len == 1 {
             let obj = objects.remove(0);
-            let bbox = obj.bounding().clone();
+            let bbox = *obj.bounding();
             BVHNode {
                 left: Arc::new(obj),
                 right: None,
@@ -61,8 +57,8 @@ impl BVHNode {
         } else if len == 2 {
             let left = objects.remove(0);
             let right = objects.remove(0);
-            let left_bound = left.bounding().clone();
-            let right_bound = right.bounding().clone();
+            let left_bound = *left.bounding();
+            let right_bound = *right.bounding();
             BVHNode {
                 left: Arc::new(left),
                 right: Some(Arc::new(right)),
@@ -70,19 +66,13 @@ impl BVHNode {
                 debugger: debugger.clone(),
             }
         } else {
-            objects[..].sort_by(compare);
+            objects[..].sort_by(|a, b| compare(a.as_ref(), b.as_ref()));
             let mid = (len) / 2;
-            let right_objs = objects.split_off(mid);
-            let left: Arc<Box<dyn Hittable>> = Arc::new(Box::new(BVHNode::new_internal(
-                objects,
-                level + 1,
-                debugger.clone(),
-            )));
-            let right: Arc<Box<dyn Hittable>> = Arc::new(Box::new(BVHNode::new_internal(
-                right_objs,
-                level + 1,
-                debugger.clone(),
-            )));
+            let right_objects = objects.split_off(mid);
+            let left: Arc<Box<dyn Hittable>> =
+                Arc::new(Box::new(BVHNode::new(objects, debugger.clone())));
+            let right: Arc<Box<dyn Hittable>> =
+                Arc::new(Box::new(BVHNode::new(right_objects, debugger.clone())));
             BVHNode {
                 left,
                 right: Some(right),
@@ -96,7 +86,7 @@ impl BVHNode {
 impl Hittable for BVHNode {
     fn hit(&self, ray: &Ray, ray_t: &Interval) -> Option<Hit> {
         self.bbox.test(ray, ray_t)?;
-        if let None = self.right {
+        if self.right.is_none() {
             return self.left.hit(ray, ray_t);
         };
 
@@ -104,7 +94,7 @@ impl Hittable for BVHNode {
 
         let left_hit = self.left.hit(ray, ray_t);
         match left_hit {
-            None => return right.hit(ray, ray_t),
+            None => right.hit(ray, ray_t),
             Some(left_rec) => {
                 let right_hit = right.hit(
                     ray,
@@ -113,7 +103,7 @@ impl Hittable for BVHNode {
                         max: left_rec.t,
                     },
                 );
-                if let None = right_hit {
+                if right_hit.is_none() {
                     return Some(left_rec);
                 };
                 right_hit
@@ -127,13 +117,5 @@ impl Hittable for BVHNode {
 
     fn bounding(&self) -> &Aabb {
         &self.bbox
-    }
-
-    fn objects(&self) -> usize {
-        self.left.objects()
-            + match &self.right {
-                None => 0,
-                Some(obj) => obj.objects(),
-            }
     }
 }

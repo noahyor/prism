@@ -9,14 +9,14 @@ use itertools::Itertools;
 use rayon::prelude::*;
 
 use crate::{
+    FILE_OUT,
     bvh::BVHNode,
     color::{Color, Pixel},
     hit::Hittable,
     math::interval::Interval,
     ray::Ray,
     scene::Scene,
-    writer::{Debugger, ImgWriter},
-    FILE_OUT,
+    writer::{/*Debugger,*/ ImgWriter},
 };
 
 pub trait Renderer {
@@ -26,14 +26,14 @@ pub trait Renderer {
 pub struct DefaultRenderer;
 
 impl DefaultRenderer {
-    pub fn new() -> Box<dyn Renderer> {
+    pub fn new_dyn() -> Box<dyn Renderer> {
         Box::new(Self {})
     }
 }
 
 impl Renderer for DefaultRenderer {
     fn render(&self, scene: Scene) {
-        let debugger = Debugger::new("debug.txt");
+        // let debugger = Debugger::new("debug.txt");
         let progress = ProgressBar::new((scene.camera.img_height * scene.camera.img_width) as u64);
         let progress_arc = Arc::new(Mutex::new(progress));
         let scene = Arc::new(scene);
@@ -44,7 +44,7 @@ impl Renderer for DefaultRenderer {
             pub id: usize,
             pub scene: Arc<Scene>,
             pub progress: Arc<Mutex<ProgressBar>>,
-            pub debugger: Debugger,
+            // pub debugger: Debugger,
         }
 
         let mut img: Vec<Pixel> = (0..(scene.camera.img_height))
@@ -56,7 +56,7 @@ impl Renderer for DefaultRenderer {
                 id,
                 scene: scene.clone(),
                 progress: progress_arc.clone(),
-                debugger: debugger.clone(),
+                // debugger: debugger.clone(),
             })
             .par_bridge()
             .map(|td| {
@@ -71,7 +71,7 @@ impl Renderer for DefaultRenderer {
                 Pixel { color, id: td.id }
             })
             .collect();
-        img.sort_unstable_by(|pxl1, pxl2| pxl1.id.cmp(&pxl2.id));
+        img.sort_unstable_by_key(|pixel| pixel.id);
         ImgWriter::write_from_vec(
             BufWriter::new(File::create(FILE_OUT).unwrap()),
             img,
@@ -84,14 +84,14 @@ impl Renderer for DefaultRenderer {
 pub struct ScreenUV;
 
 impl ScreenUV {
-    pub fn new() -> Box<dyn Renderer> {
+    pub fn new_dyn() -> Box<dyn Renderer> {
         Box::new(Self {})
     }
 }
 
 impl Renderer for ScreenUV {
     fn render(&self, scene: Scene) {
-        let debugger = Arc::new(Mutex::new(Debugger::new("debug.txt")));
+        // let debugger = Arc::new(Mutex::new(Debugger::new("debug.txt")));
         let file = File::create(FILE_OUT).unwrap();
         let writer = Arc::new(Mutex::new(ImgWriter::new(
             BufWriter::new(file),
@@ -117,11 +117,11 @@ impl Renderer for ScreenUV {
 pub struct UV;
 
 impl UV {
-    pub fn new() -> Box<dyn Renderer> {
+    pub fn new_dyn() -> Box<dyn Renderer> {
         Box::new(Self {})
     }
 
-    fn color(ray: &Ray, root: Arc<BVHNode>, debugger: Arc<Mutex<Debugger>>) -> Color {
+    fn color(ray: &Ray, root: Arc<BVHNode> /*, debugger: Arc<Mutex<Debugger>>*/) -> Color {
         match root.hit(
             ray,
             &Interval {
@@ -145,7 +145,7 @@ impl UV {
 
 impl Renderer for UV {
     fn render(&self, scene: Scene) {
-        let debugger = Arc::new(Mutex::new(Debugger::new("debug.txt")));
+        // let debugger = Arc::new(Mutex::new(Debugger::new("debug.txt")));
         let file = File::create(FILE_OUT).unwrap();
         let writer = Arc::new(Mutex::new(ImgWriter::new(
             BufWriter::new(file),
@@ -166,12 +166,12 @@ impl Renderer for UV {
                 let progress = pixel_progress.clone();
                 let writer = writer.clone();
                 let root = scene.root.clone();
-                let debugger = debugger.clone();
+                // let debugger = debugger.clone();
                 scene.camera.threadpool.execute(move || {
                     let mut color = Color::BLACK;
                     for _ in 0..(this.samples_per_pixel) {
                         let ray = this.get_ray(i, j);
-                        color += Self::color(&ray, root.clone(), debugger.clone());
+                        color += Self::color(&ray, root.clone() /*, debugger.clone()*/);
                     }
                     let color = color * this.pixel_samples_scale;
                     let pixel = Pixel {
