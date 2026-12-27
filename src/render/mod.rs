@@ -1,3 +1,8 @@
+pub mod color;
+pub mod material;
+pub mod quality;
+pub mod texture;
+
 use std::{
     fs::File,
     io::BufWriter,
@@ -10,13 +15,12 @@ use rayon::prelude::*;
 
 use crate::{
     FILE_OUT,
-    bvh::BVHNode,
-    color::{Color, Pixel},
-    hit::Hittable,
-    math::interval::Interval,
-    ray::Ray,
+    math::{Ray, interval::Interval},
+    object::hit::Hittable,
+    render::color::{Color, Pixel},
     scene::Scene,
-    writer::{/*Debugger,*/ ImgWriter},
+    scene::bvh::BVHNode,
+    data::writer::ImgWriter,
 };
 
 pub trait Renderer {

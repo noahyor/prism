@@ -1,6 +1,10 @@
+pub mod anim;
+pub mod bvh;
+pub mod camera;
+
 use std::sync::Arc;
 
-use crate::{bvh::BVHNode, camera::Camera};
+use crate::{scene::bvh::BVHNode, scene::camera::Camera};
 
 pub struct Scene {
     pub camera: Arc<Camera>,
@@ -15,4 +19,3 @@ impl Scene {
         }
     }
 }
-

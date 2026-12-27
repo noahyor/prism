@@ -1,4 +1,4 @@
-use crate::{
+use crate::math::{
     aabb::Aabb,
     spline::{BoundedCurve, ConstantSpline, LinearSpline},
 };

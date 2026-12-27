@@ -1,4 +1,4 @@
-use crate::{math::interval::Interval, ray::Ray};
+use crate::math::{Ray, interval::Interval};
 use glam::DVec3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

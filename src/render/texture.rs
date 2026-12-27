@@ -1,7 +1,7 @@
 use crate::{
-    color::Color,
-    image::{self, ImgData},
-    writer::Debugger,
+    data::image::{self, ImgData},
+    data::writer::Debugger,
+    render::color::Color,
 };
 use glam::DVec3;
 

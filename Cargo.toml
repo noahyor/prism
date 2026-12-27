@@ -1,5 +1,5 @@
 [package]
-name = "raytracer"
+name = "prism"
 version = "0.1.0"
 rust-version = "1.101"
 edition = "2024"

@@ -1,7 +1,7 @@
-use crate::{
+use crate::math::{
     aabb::Aabb,
-    math::util::lerp,
     spline::{ConstantSpline, Curve, LinearSpline},
+    util::lerp,
 };
 use glam::DVec3;
 

@@ -3,13 +3,14 @@ use std::sync::Arc;
 
 use glam::DVec3;
 
-use crate::aabb::Aabb;
-use crate::anim::Animation;
-use crate::hit::{Hit, Hittable};
-use crate::material::Material;
-use crate::math::interval::Interval;
-use crate::ray::Ray;
-use crate::writer::Debugger;
+use crate::{
+    data::writer::Debugger,
+    math::aabb::Aabb,
+    math::{Ray, interval::Interval},
+    object::hit::{Hit, Hittable},
+    render::material::Material,
+    scene::anim::Animation,
+};
 
 pub struct Sphere {
     anim: Animation,

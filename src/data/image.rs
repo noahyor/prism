@@ -3,7 +3,7 @@ use std::io::BufReader;
 
 use png::{Decoder, OutputInfo};
 
-use crate::{color::Color, writer::Debugger};
+use crate::{data::writer::Debugger, render::color::Color};
 
 pub fn get_img(file: String) -> ImgData {
     let decoder = Decoder::new(BufReader::new(File::open(file).unwrap()));
@@ -48,4 +48,3 @@ impl ImgData {
             * 3
     }
 }
-

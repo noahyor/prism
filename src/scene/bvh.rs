@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use crate::{
-    aabb::Aabb,
-    hit::{Hit, Hittable},
-    math::interval::Interval,
-    ray::Ray,
-    writer::Debugger,
+    math::aabb::Aabb,
+    object::hit::{Hit, Hittable},
+    math::{Ray, interval::Interval},
+    data::writer::Debugger,
 };
 
 pub struct BVHNode {

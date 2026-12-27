@@ -1,4 +1,4 @@
-use crate::{aabb::Aabb, math::interval::Interval, math::util::lerp};
+use crate::{math::aabb::Aabb, math::interval::Interval, math::util::lerp};
 use glam::DVec3;
 
 pub trait Curve: Sync + Send {

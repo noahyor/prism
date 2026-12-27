@@ -1,4 +1,4 @@
-use crate::color::Pixel;
+use crate::render::color::Pixel;
 use std::fmt::Debug;
 use std::{
     fs::File,

@@ -1,12 +1,11 @@
 use std::sync::Arc;
 
 use crate::{
-    aabb::Aabb,
-    color::Color,
-    material::Material,
-    math::{interval::Interval, util::lerp},
-    ray::Ray,
-    writer::Debugger,
+    math::aabb::Aabb,
+    render::color::Color,
+    render::material::Material,
+    math::{Ray, interval::Interval, util::lerp},
+    data::writer::Debugger,
 };
 use glam::DVec3;
 

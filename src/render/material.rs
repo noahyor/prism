@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use crate::{
-    color::Color,
-    hit::{Hit /* Hittable */},
-    ray::Ray,
-    texture::{SolidTexture, Texture},
-    writer::Debugger,
+    render::color::Color,
+    object::hit::{Hit /* Hittable */},
+    math::Ray,
+    render::texture::{SolidTexture, Texture},
+    data::writer::Debugger,
 };
 
 pub trait Material: Send + Sync {

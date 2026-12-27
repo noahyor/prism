@@ -1,34 +1,22 @@
-mod aabb;
-mod anim;
-mod bvh;
-mod camera;
-mod color;
-mod hit;
-mod image;
-mod material;
+mod data;
 mod math;
-mod quality;
-mod ray;
-mod renderer;
+mod object;
+mod render;
 mod scene;
-mod sphere;
-mod spline;
 #[cfg(test)]
-mod tests;
-mod texture;
-mod writer;
+mod test;
 
-use crate::anim::Animation;
-use crate::bvh::BVHNode;
-use crate::camera::CameraBuilder;
-use crate::color::Color;
-use crate::hit::HittableList;
-use crate::material::{Dielectric, Lambertian, Metal};
-use crate::renderer::{DefaultRenderer, ScreenUV, UV};
+use crate::data::writer::Debugger;
+use crate::object::hit::HittableList;
+use crate::object::sphere::Sphere;
+use crate::render::color::Color;
+use crate::render::material::{Dielectric, Lambertian, Metal};
+use crate::render::texture::{CheckerTexture, ImageTexture};
+use crate::render::{DefaultRenderer, ScreenUV, UV};
 use crate::scene::Scene;
-use crate::sphere::Sphere;
-use crate::texture::{CheckerTexture, ImageTexture};
-use crate::writer::Debugger;
+use crate::scene::anim::Animation;
+use crate::scene::bvh::BVHNode;
+use crate::scene::camera::CameraBuilder;
 use glam::DVec3;
 use rand::random;
 

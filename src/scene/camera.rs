@@ -1,7 +1,10 @@
 use rand::random;
 use threadpool::ThreadPool;
 
-use crate::{math::util::degrees_to_radians, quality::QualityOptions, ray::Ray};
+use crate::{
+    math::{Ray, util::degrees_to_radians},
+    render::quality::QualityOptions,
+};
 use glam::DVec3;
 
 #[derive(Clone)]
