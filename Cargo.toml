@@ -5,7 +5,9 @@ rust-version = "1.101"
 edition = "2024"
 
 [dependencies]
+either = "1.19.0"
 glam = "0.34.4"
+indextree = "4.9.2"
 indicatif = "*"
 itertools = "0.16.0"
 png = "*"

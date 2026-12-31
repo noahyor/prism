@@ -1,4 +1,4 @@
-use std::f64::consts::PI;
+use std::f64::consts::{PI, TAU};
 use std::ops::{Add, Mul};
 
 use glam::DVec3;
@@ -36,11 +36,13 @@ pub fn random_in_disc() -> DVec3 {
 }
 
 pub fn random_unit() -> DVec3 {
-    loop {
-        let p = random_with(-1.0, 1.0);
-        let len_sq = p.length_squared();
-        if 1e-160 < len_sq && len_sq <= 1.0 {
-            return p / len_sq.sqrt();
-        }
-    }
+    let u: f64 = random();
+    let v: f64 = random();
+    let θ = TAU * u;
+    let φ = (2.0 * v - 1.0).acos();
+    let r = φ.sin();
+    let x = r * θ.cos();
+    let y = r * θ.sin();
+    let z = φ.cos();
+    DVec3 { x, y, z }
 }

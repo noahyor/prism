@@ -86,7 +86,7 @@ impl Sphere {
 }
 
 impl Hittable for Sphere {
-    fn hit(&self, ray: &Ray, ray_t: &Interval) -> Option<Hit> {
+    fn hit(&self, ray: Ray, ray_t: Interval) -> Option<Hit> {
         let cur_pos = self.anim.sample(ray.time);
         let oc = cur_pos - ray.origin;
         let a = ray.dir.length_squared();

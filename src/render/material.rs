@@ -1,15 +1,14 @@
+use crate::{
+    data::writer::Debugger,
+    math::Ray,
+    object::hit::{Hit /* Hittable */},
+    render::color::Color,
+    render::texture::{SolidTexture, Texture},
+};
 use std::sync::Arc;
 
-use crate::{
-    render::color::Color,
-    object::hit::{Hit /* Hittable */},
-    math::Ray,
-    render::texture::{SolidTexture, Texture},
-    data::writer::Debugger,
-};
-
 pub trait Material: Send + Sync {
-    fn scatter(&self, r_in: &Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)>;
+    fn scatter(&self, r_in: Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)>;
 }
 
 pub struct Lambertian {
@@ -33,7 +32,7 @@ impl Lambertian {
 }
 
 impl Material for Lambertian {
-    fn scatter(&self, r_in: &Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)> {
+    fn scatter(&self, r_in: Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)> {
         let mut dir = hit.normal + crate::math::util::random_unit();
         if dir.length_squared() < 1e-5 {
             dir = hit.normal
@@ -67,9 +66,9 @@ impl Metal {
 }
 
 impl Material for Metal {
-    fn scatter(&self, r_in: &Ray, hit: &Hit, _debugger: Debugger) -> Option<(Color, Ray)> {
+    fn scatter(&self, r_in: Ray, hit: &Hit, _debugger: Debugger) -> Option<(Color, Ray)> {
         let dir = r_in.dir.reflect(hit.normal);
-        let dir = dir.normalize() + (crate::math::util::random_unit() * self.fuzz);
+        let dir = dir.normalize() + (self.fuzz * crate::math::util::random_unit());
         let scatter = Ray {
             origin: hit.p,
             dir,
@@ -106,7 +105,7 @@ impl Dielectric {
 
 impl Material for Dielectric {
     #[allow(unused_variables)]
-    fn scatter(&self, r_in: &Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)> {
+    fn scatter(&self, r_in: Ray, hit: &Hit, debugger: Debugger) -> Option<(Color, Ray)> {
         let ri = if hit.front_face {
             1.0 / self.index
         } else {

@@ -15,7 +15,7 @@ use crate::render::texture::{CheckerTexture, ImageTexture};
 use crate::render::{DefaultRenderer, ScreenUV, UV};
 use crate::scene::Scene;
 use crate::scene::anim::Animation;
-use crate::scene::bvh::BVHNode;
+use crate::scene::bvh::BvhNode;
 use crate::scene::camera::CameraBuilder;
 use glam::DVec3;
 use rand::random;
@@ -145,7 +145,7 @@ fn bouncing_spheres() -> Scene {
     let material = Metal::from(0.7, 0.6, 0.5, 0.0).into_dyn();
     world.add(Sphere::from_const_pos(4.0, 1.0, 0.0, 1.0, material, debugger.clone()).into_dyn());
 
-    let bvh = BVHNode::new(world.objects(), debugger);
+    let bvh = BvhNode::new(world.objects(), debugger);
 
     Scene::new(camera, bvh)
 }
@@ -187,7 +187,7 @@ fn checkered_spheres() -> Scene {
         Sphere::from_const_pos(0.0, 10.0, 0.0, 10.0, checker.clone(), debugger.clone()).into_dyn(),
     );
 
-    let root = BVHNode::new(world.objects(), debugger);
+    let root = BvhNode::new(world.objects(), debugger);
 
     Scene::new(camera, root)
 }
@@ -210,7 +210,7 @@ fn earth() -> Scene {
 
     Scene::new(
         camera,
-        BVHNode::new(vec![globe], Debugger::new("debug.txt")),
+        BvhNode::new(vec![globe], Debugger::new("debug.txt")),
     )
 }
 

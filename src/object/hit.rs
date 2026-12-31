@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use crate::{
+    data::writer::Debugger,
     math::aabb::Aabb,
+    math::{Ray, interval::Interval, util::lerp},
     render::color::Color,
     render::material::Material,
-    math::{Ray, interval::Interval, util::lerp},
-    data::writer::Debugger,
 };
 use glam::DVec3;
 
@@ -20,10 +20,10 @@ pub struct Hit {
 }
 
 pub trait Hittable: Send + Sync {
-    fn color(&self, max_depth: usize, ray: &Ray) -> Color {
+    fn color(&self, max_depth: usize, ray: Ray) -> Color {
         match self.hit(
             ray,
-            &Interval {
+            Interval {
                 min: 0.001,
                 max: f64::INFINITY,
             },
@@ -33,7 +33,7 @@ pub trait Hittable: Send + Sync {
                     hit.material.scatter(ray, &hit, self.debugger())
                 {
                     if max_depth != 0 {
-                        attenuation * self.color(max_depth - 1, &new_dir)
+                        attenuation * self.color(max_depth - 1, new_dir)
                     } else {
                         Color::BLACK
                     }
@@ -59,7 +59,7 @@ pub trait Hittable: Send + Sync {
         }
     }
 
-    fn hit(&self, ray: &Ray, ray_t: &Interval) -> Option<Hit>;
+    fn hit(&self, ray: Ray, ray_t: Interval) -> Option<Hit>;
 
     fn debugger(&self) -> Debugger;
 
@@ -92,7 +92,7 @@ impl HittableList {
 }
 
 impl Hittable for HittableList {
-    fn hit(&self, ray: &Ray, ray_t: &Interval) -> Option<Hit> {
+    fn hit(&self, ray: Ray, ray_t: Interval) -> Option<Hit> {
         self.vec.iter().fold(None, |accum, v| {
             let hit = match v.hit(ray, ray_t) {
                 None => return accum,

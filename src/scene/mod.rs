@@ -4,15 +4,15 @@ pub mod camera;
 
 use std::sync::Arc;
 
-use crate::{scene::bvh::BVHNode, scene::camera::Camera};
+use crate::{scene::bvh::BvhNode, scene::camera::Camera};
 
 pub struct Scene {
     pub camera: Arc<Camera>,
-    pub root: Arc<BVHNode>,
+    pub root: Arc<BvhNode>,
 }
 
 impl Scene {
-    pub fn new(camera: Camera, root: BVHNode) -> Self {
+    pub fn new(camera: Camera, root: BvhNode) -> Self {
         Scene {
             camera: Arc::new(camera),
             root: Arc::new(root),

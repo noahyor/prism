@@ -15,12 +15,12 @@ use rayon::prelude::*;
 
 use crate::{
     FILE_OUT,
+    data::writer::ImgWriter,
     math::{Ray, interval::Interval},
     object::hit::Hittable,
     render::color::{Color, Pixel},
     scene::Scene,
-    scene::bvh::BVHNode,
-    data::writer::ImgWriter,
+    scene::bvh::BvhNode,
 };
 
 pub trait Renderer {
@@ -67,7 +67,7 @@ impl Renderer for DefaultRenderer {
                 let mut color = Color::BLACK;
                 for _ in 0..(td.scene.camera.samples_per_pixel) {
                     let ray = td.scene.camera.get_ray(td.i, td.j);
-                    color += td.scene.root.color(td.scene.camera.max_depth, &ray);
+                    color += td.scene.root.color(td.scene.camera.max_depth, ray);
                 }
                 let color = color * td.scene.camera.pixel_samples_scale;
 
@@ -125,10 +125,10 @@ impl UV {
         Box::new(Self {})
     }
 
-    fn color(ray: &Ray, root: Arc<BVHNode> /*, debugger: Arc<Mutex<Debugger>>*/) -> Color {
+    fn color(ray: Ray, root: Arc<BvhNode> /*, debugger: Arc<Mutex<Debugger>>*/) -> Color {
         match root.hit(
             ray,
-            &Interval {
+            Interval {
                 min: 0.001,
                 max: f64::INFINITY,
             },
@@ -175,7 +175,7 @@ impl Renderer for UV {
                     let mut color = Color::BLACK;
                     for _ in 0..(this.samples_per_pixel) {
                         let ray = this.get_ray(i, j);
-                        color += Self::color(&ray, root.clone() /*, debugger.clone()*/);
+                        color += Self::color(ray, root.clone() /*, debugger.clone()*/);
                     }
                     let color = color * this.pixel_samples_scale;
                     let pixel = Pixel {

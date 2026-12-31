@@ -1,20 +1,34 @@
 use std::sync::Arc;
 
+use either::Either;
+use indextree::Arena;
+
 use crate::{
-    math::aabb::Aabb,
-    object::hit::{Hit, Hittable},
-    math::{Ray, interval::Interval},
     data::writer::Debugger,
+    math::aabb::Aabb,
+    math::{Ray, interval::Interval},
+    object::hit::{Hit, Hittable},
 };
 
-pub struct BVHNode {
+pub struct BvhTree {
+    tree: Arena<Either<Aabb, Box<dyn Hittable>>>,
+    debugger: Debugger,
+}
+
+impl BvhTree {
+    pub fn new(objects: Vec<Box<dyn Hittable>>, debugger: Debugger) -> Self {
+        fn go(sub_objects: Vec<Box<dyn Hittable>>)
+    }
+}
+
+pub struct BvhNode {
     left: Arc<Box<dyn Hittable>>,
     right: Option<Arc<Box<dyn Hittable>>>,
     bbox: Aabb,
     debugger: Debugger,
 }
 
-impl BVHNode {
+impl BvhNode {
     pub fn new(mut objects: Vec<Box<dyn Hittable>>, debugger: Debugger) -> Self {
         let mut bbox = Aabb::EMPTY;
         for object in &objects {
@@ -47,7 +61,7 @@ impl BVHNode {
         if len == 1 {
             let obj = objects.remove(0);
             let bbox = *obj.bounding();
-            BVHNode {
+            BvhNode {
                 left: Arc::new(obj),
                 right: None,
                 bbox,
@@ -58,7 +72,7 @@ impl BVHNode {
             let right = objects.remove(0);
             let left_bound = *left.bounding();
             let right_bound = *right.bounding();
-            BVHNode {
+            BvhNode {
                 left: Arc::new(left),
                 right: Some(Arc::new(right)),
                 bbox: Aabb::enclose(&left_bound, &right_bound),
@@ -69,10 +83,10 @@ impl BVHNode {
             let mid = (len) / 2;
             let right_objects = objects.split_off(mid);
             let left: Arc<Box<dyn Hittable>> =
-                Arc::new(Box::new(BVHNode::new(objects, debugger.clone())));
+                Arc::new(Box::new(BvhNode::new(objects, debugger.clone())));
             let right: Arc<Box<dyn Hittable>> =
-                Arc::new(Box::new(BVHNode::new(right_objects, debugger.clone())));
-            BVHNode {
+                Arc::new(Box::new(BvhNode::new(right_objects, debugger.clone())));
+            BvhNode {
                 left,
                 right: Some(right),
                 bbox,
@@ -82,9 +96,9 @@ impl BVHNode {
     }
 }
 
-impl Hittable for BVHNode {
-    fn hit(&self, ray: &Ray, ray_t: &Interval) -> Option<Hit> {
-        self.bbox.test(ray, ray_t)?;
+impl Hittable for BvhNode {
+    fn hit(&self, ray: Ray, ray_t: Interval) -> Option<Hit> {
+        self.bbox.test(&ray, &ray_t)?;
         if self.right.is_none() {
             return self.left.hit(ray, ray_t);
         };
@@ -97,7 +111,7 @@ impl Hittable for BVHNode {
             Some(left_rec) => {
                 let right_hit = right.hit(
                     ray,
-                    &Interval {
+                    Interval {
                         min: ray_t.min,
                         max: left_rec.t,
                     },
